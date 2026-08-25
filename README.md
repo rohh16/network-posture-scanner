@@ -1,5 +1,5 @@
 # Network Posture Scanner
-### Visiblaze Security Assessment Tool
+### Security Assessment Tool
 
 A lightweight network posture management tool that discovers network devices, analyses firewall configurations, evaluates them against CIS security benchmarks, and reports findings through a cloud backend on AWS.
 
