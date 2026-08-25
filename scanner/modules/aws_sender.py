@@ -29,10 +29,10 @@ def send_scan_to_aws(devices, firewall_data, benchmark_results):
             data=json.dumps(payload)  # changed from json= to data=
         )
         if response.status_code == 200:
-            print("✅ Data sent to AWS successfully!")
+            print(" Data sent to AWS successfully!")
             print(response.json())
         else:
-            print(f"❌ Failed: {response.status_code}")
+            print(f" Failed: {response.status_code}")
             print(response.text)
     except Exception as e:
-        print(f"❌ Error: {e}")
+        print(f" Error: {e}")
