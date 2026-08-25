@@ -1,0 +1,7 @@
+venv/
+__pycache__/
+*.pyc
+.env
+scan_report.json
+*.egg-info
+.DS_Store

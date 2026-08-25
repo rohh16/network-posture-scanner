@@ -1,0 +1,59 @@
+version: '3.8'
+
+networks:
+  scanner-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24
+
+services:
+  
+  # Web server — ports 80, 443
+  webserver:
+    image: nginx:latest
+    container_name: target-webserver
+    networks:
+      scanner-network:
+        ipv4_address: 172.20.0.2
+    ports:
+      - "8080:80"
+
+  # Database — port 3306
+  database:
+    image: mysql:5.7
+    container_name: target-database
+    environment:
+      MYSQL_ROOT_PASSWORD: weakpassword123
+      MYSQL_DATABASE: testdb
+    networks:
+      scanner-network:
+        ipv4_address: 172.20.0.3
+    ports:
+      - "3306:3306"
+
+  # SSH server — port 22
+  sshserver:
+    image: linuxserver/openssh-server:latest
+    container_name: target-sshserver
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - PASSWORD_ACCESS=true
+      - USER_PASSWORD=weakpass
+      - USER_NAME=admin
+    networks:
+      scanner-network:
+        ipv4_address: 172.20.0.4
+    ports:
+      - "2222:2222"
+
+  # Vulnerable web app — DVWA
+  dvwa:
+    image: vulnerables/web-dvwa:latest
+    container_name: target-dvwa
+    networks:
+      scanner-network:
+        ipv4_address: 172.20.0.5
+    ports:
+      - "8081:80"

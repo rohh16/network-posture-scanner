@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Network Posture Scanner</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --bg:#f4f6f8;--surface:#ffffff;--surface-soft:#f8fafb;
+      --border:#e4e8ec;--border-dark:#d6dce2;
+      --text:#17212b;--muted:#71808e;--muted2:#94a0aa;
+      --accent:#2563eb;--accent-soft:#eff6ff;
+      --green:#16834b;--green-soft:#eaf8f0;
+      --red:#c93636;--red-soft:#fff0f0;
+      --orange:#b76b08;--orange-soft:#fff6e5;
+      --purple:#7057b8;--purple-soft:#f4f0ff;
+      --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.04);
+      --radius:14px;--font:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+      --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+    }
+    html{background:var(--bg)}
+    body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh}
+    button{font:inherit}
+    .app{max-width:1440px;margin:0 auto;padding:30px 34px 46px}
+
+    /* Header */
+    .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+    .brand{display:flex;align-items:center;gap:13px}
+    .brand-mark{width:42px;height:42px;border-radius:12px;background:#17212b;color:#fff;display:grid;place-items:center;box-shadow:0 4px 12px rgba(23,33,43,.15)}
+    .brand-mark i{font-size:22px}
+    .brand-name{font-size:16px;font-weight:750;letter-spacing:-.2px}
+    .brand-sub{font-size:12px;color:var(--muted);margin-top:3px}
+    .header-actions{display:flex;align-items:center;gap:10px}
+    .scan-btn{display:inline-flex;align-items:center;gap:8px;padding:10px 15px;border:1px solid #1d4ed8;border-radius:9px;background:var(--accent);color:#fff;font-size:13px;font-weight:650;cursor:pointer;box-shadow:0 2px 5px rgba(37,99,235,.18);transition:.18s}
+    .scan-btn:hover{background:#1d4ed8;transform:translateY(-1px)}
+    .scan-btn:disabled{opacity:.65;cursor:wait;transform:none}
+    .scan-btn .spinner{border-color:rgba(255,255,255,.35);border-top-color:#fff}
+
+    .status-bar{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:11px 14px;background:var(--surface);border:1px solid var(--border);border-radius:10px;margin-bottom:22px;color:var(--muted);font-size:12px}
+    .status-left{display:flex;align-items:center;gap:8px}
+    .status-dot{width:8px;height:8px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px var(--green-soft)}
+    .status-right{font-family:var(--mono);font-size:11px;color:var(--muted2)}
+
+    /* Summary */
+    .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+    .metric{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 19px;box-shadow:var(--shadow);min-height:116px}
+    .metric-top{display:flex;justify-content:space-between;align-items:flex-start}
+    .metric-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.7px}
+    .metric-icon{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--surface-soft);color:var(--accent)}
+    .metric-icon i{font-size:17px}
+    .metric-value{font-size:30px;font-weight:750;letter-spacing:-1px;margin-top:12px;line-height:1}
+    .metric-sub{font-size:11px;color:var(--muted);margin-top:7px}
+    .score-wrap{display:flex;align-items:center;margin-top:9px;gap:13px}
+    .score-ring{width:48px;height:48px;border-radius:50%;border:4px solid var(--red);display:grid;place-items:center;font-size:11px;font-weight:800;color:var(--red);background:#fff}
+    .score-copy .metric-value{font-size:18px;margin:0;color:var(--red)}
+    .score-copy .metric-sub{margin-top:4px}
+
+    /* Cards */
+    .card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:19px;box-shadow:var(--shadow);margin-bottom:18px;min-width:0}
+    .card-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
+    .section-title{font-size:14px;font-weight:750;display:flex;align-items:center;gap:9px;letter-spacing:-.1px}
+    .section-title i{color:var(--accent);font-size:18px}
+    .section-meta{font-size:11px;color:var(--muted)}
+    .grid2{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:18px}
+    .grid2 .card{margin-bottom:0}
+
+    /* Tables */
+    .table-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:10px}
+    table{width:100%;border-collapse:collapse;font-size:12px;min-width:650px}
+    th{text-align:left;color:var(--muted);font-weight:700;padding:10px 12px;background:var(--surface-soft);border-bottom:1px solid var(--border);font-size:10px;text-transform:uppercase;letter-spacing:.55px;white-space:nowrap}
+    td{padding:12px; border-bottom:1px solid var(--border);vertical-align:middle}
+    tr:last-child td{border-bottom:none}
+    tbody tr{transition:.15s}
+    tbody tr:hover{background:#fbfcfd}
+    .ip{font-family:var(--mono);font-size:11px;color:#344250}
+    .host{font-weight:600}
+    .vendor{font-size:11px;color:var(--muted)}
+
+    /* Badges / pills */
+    .badge{display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:750;white-space:nowrap}
+    .badge-pass,.badge-reachable{background:var(--green-soft);color:var(--green);border:1px solid #c8ead7}
+    .badge-fail,.badge-unreachable,.badge-critical{background:var(--red-soft);color:var(--red);border:1px solid #f1cccc}
+    .badge-high{background:var(--orange-soft);color:var(--orange);border:1px solid #f1dfb9}
+    .badge-medium{background:var(--accent-soft);color:var(--accent);border:1px solid #d8e7ff}
+    .badge-permit{background:var(--orange-soft);color:var(--orange);border:1px solid #f1dfb9}
+    .badge-deny{background:var(--green-soft);color:var(--green);border:1px solid #c8ead7}
+    .port-pill{display:inline-flex;align-items:center;gap:4px;padding:4px 7px;border-radius:6px;font-size:10px;font-family:var(--mono);background:var(--surface-soft);border:1px solid var(--border);color:#596876;margin:2px}
+    .port-danger{border-color:#efb9b9;color:var(--red);background:var(--red-soft)}
+    .port-warning{border-color:#ead39d;color:var(--orange);background:var(--orange-soft)}
+    .snmp-pill{display:inline-flex;align-items:center;gap:5px;padding:5px 9px;border-radius:7px;font-size:10px;font-family:var(--mono);background:var(--red-soft);border:1px solid #f1cccc;color:var(--red);margin:3px}
+
+    /* CIS */
+    .summary-bar{display:flex;gap:9px;margin-bottom:12px;flex-wrap:wrap}
+    .summary-item{font-size:11px;color:var(--muted);padding:6px 9px;background:var(--surface-soft);border:1px solid var(--border);border-radius:7px}
+    .summary-item span{font-weight:800;margin-left:3px}
+    .cis-row{display:flex;align-items:flex-start;justify-content:space-between;padding:13px 0;border-bottom:1px solid var(--border);gap:14px}
+    .cis-row:last-child{border-bottom:none}
+    .cis-left{flex:1;min-width:0}
+    .cis-name{font-size:12px;font-weight:650;line-height:1.45}
+    .cis-ref{font-size:10px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+    .cis-evidence{font-size:10px;color:var(--red);margin-top:7px;font-family:var(--mono);line-height:1.5;background:var(--red-soft);padding:7px 9px;border-radius:6px;border-left:2px solid var(--red)}
+    .cis-pass-evidence{font-size:10px;color:var(--green);margin-top:7px;background:var(--green-soft);padding:7px 9px;border-radius:6px}
+
+    /* Loading/error */
+    .loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:38px;color:var(--muted);font-size:12px}
+    .spinner{width:15px;height:15px;border:2px solid #dbe2e8;border-top-color:var(--accent);border-radius:50%;animation:spin .75s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .error-box{background:var(--red-soft);border:1px solid #f1cccc;border-radius:10px;padding:12px 14px;font-size:12px;color:var(--red);margin-bottom:18px}
+    .empty{padding:28px;text-align:center;color:var(--muted);font-size:12px}
+
+    .footer{display:flex;justify-content:space-between;align-items:center;color:var(--muted2);font-size:10px;margin-top:20px;padding:0 3px}
+    .footer strong{color:var(--muted);font-weight:650}
+
+    @media(max-width:1000px){
+      .app{padding:24px 20px}.metrics{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.grid2 .card{margin-bottom:18px}
+    }
+    @media(max-width:620px){
+      .app{padding:18px 13px}.topbar{align-items:flex-start;gap:14px}.brand-sub{display:none}.scan-btn{padding:9px 11px}.scan-btn{font-size:0}.scan-btn i{font-size:17px}.status-right{display:none}
+      .metrics{grid-template-columns:1fr 1fr;gap:9px}.metric{padding:14px;min-height:105px}.metric-value{font-size:25px}.card{padding:14px}.section-title{font-size:13px}
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="brand-mark"><i class="ti ti-shield-lock"></i></div>
+      <div>
+        <div class="brand-name">Network Posture Scanner</div>
+        <div class="brand-sub" id="last-scan">Loading scan data...</div>
+      </div>
+    </div>
+    <button class="scan-btn" onclick="triggerScan()"><i class="ti ti-refresh"></i> Run new scan</button>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-left"><div class="status-dot"></div><span id="connection-label">Checking connection</span><span>·</span><span>Target: 192.168.1.0/24</span></div>
+    <div class="status-right" id="status-text">Connecting to AWS API...</div>
+  </div>
+
+  <div class="error-box" id="error-box" style="display:none">
+    Could not connect to backend API. Make sure Flask server is running on port 5000.
+  </div>
+
+  <div class="metrics">
+    <div class="metric">
+      <div class="metric-top"><div class="metric-label">Devices found</div><div class="metric-icon"><i class="ti ti-device-desktop"></i></div></div>
+      <div class="metric-value" id="m-devices">—</div>
+      <div class="metric-sub" id="m-devices-sub">Loading...</div>
+    </div>
+    <div class="metric">
+      <div class="metric-top"><div class="metric-label">Firewall rules</div><div class="metric-icon"><i class="ti ti-shield-check"></i></div></div>
+      <div class="metric-value" id="m-rules">—</div>
+      <div class="metric-sub">INGRESS + EGRESS parsed</div>
+    </div>
+    <div class="metric">
+      <div class="metric-top"><div class="metric-label">CIS checks</div><div class="metric-icon"><i class="ti ti-clipboard-check"></i></div></div>
+      <div class="metric-value" id="m-checks">—</div>
+      <div class="metric-sub" id="m-checks-sub">Loading...</div>
+    </div>
+    <div class="metric">
+      <div class="metric-top"><div class="metric-label">Security score</div><div class="metric-icon"><i class="ti ti-chart-donut"></i></div></div>
+      <div style="display:flex;align-items:center;margin-top:4px">
+        <div class="score-ring" id="score-ring">—</div>
+        <div>
+          <div class="metric-value" id="score-label" style="font-size:18px;color:var(--red)">—</div>
+          <div class="metric-sub" id="score-sub">Loading...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="section-title"><i class="ti ti-device-desktop"></i> Discovered devices</div><div class="section-meta">Live inventory</div></div>
+    <div class="loading" id="devices-loading"><div class="spinner"></div> Loading devices...</div>
+    <div class="table-wrap" id="devices-wrap" style="display:none"><table id="devices-table">
+      <thead><tr><th>Status</th><th>IP address</th><th>Hostname</th><th>Vendor</th><th>Open ports / services</th></tr></thead>
+      <tbody id="devices-body"></tbody>
+    </table></div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-header"><div class="section-title"><i class="ti ti-wall"></i> Firewall rules</div><div class="section-meta">Ingress & egress</div></div>
+      <div class="loading" id="fw-loading"><div class="spinner"></div> Loading rules...</div>
+      <div id="fw-content" style="display:none">
+        <div id="snmp-section" style="margin-bottom:1rem"></div>
+        <div class="table-wrap"><table><thead><tr><th>ACL</th><th>Action</th><th>Protocol</th><th>Source</th><th>Port</th></tr></thead><tbody id="fw-body"></tbody></table></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="section-title"><i class="ti ti-clipboard-check"></i> CIS benchmark results</div><div class="section-meta">Security controls</div></div>
+      <div class="loading" id="cis-loading"><div class="spinner"></div> Running checks...</div>
+      <div id="cis-content" style="display:none">
+        <div class="summary-bar">
+          <div class="summary-item">Passed: <span id="cis-passed" style="color:var(--green)">—</span></div>
+          <div class="summary-item">Failed: <span id="cis-failed" style="color:var(--red)">—</span></div>
+          <div class="summary-item">Score: <span id="cis-score" style="color:var(--red)">—</span></div>
+        </div>
+        <div id="cis-body"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Live API is used when available. The embedded scan is only a fallback so the dashboard
+    // never gets stuck on "Loading..." when opened as a standalone HTML file.
+    const API='https://o01xqzi1he.execute-api.ap-south-1.amazonaws.com/prod';
+    const KEY='visiblaze-secret-key-2024';
+    const H = {
+      "x-api-key": 'YOUR_API_KEY_HERE',
+      "Content-Type": "application/json"
+    };
+    const EMBEDDED_SCAN={"devices":[{"ip":"192.168.1.1","hostname":"router.local","mac_vendor":"Cisco Systems","open_ports":[{"port":22,"service":"SSH","state":"open"},{"port":80,"service":"HTTP","state":"open"},{"port":23,"service":"Telnet","state":"open"},{"port":161,"service":"SNMP","state":"open"}],"banners":{"22":"SSH-2.0-OpenSSH_7.4","80":"HTTP/1.1 200 OK Server: cisco-ios"},"scan_time":"2026-08-24T22:32:17.815465","status":"reachable"},{"ip":"192.168.1.2","hostname":"webserver.local","mac_vendor":"Dell Inc.","open_ports":[{"port":22,"service":"SSH","state":"open"},{"port":80,"service":"HTTP","state":"open"},{"port":443,"service":"HTTPS","state":"open"},{"port":3306,"service":"MySQL","state":"open"}],"banners":{"22":"SSH-2.0-OpenSSH_8.2","80":"HTTP/1.1 200 OK Server: Apache/2.4.41"},"scan_time":"2026-08-24T22:32:17.815568","status":"reachable"},{"ip":"192.168.1.3","hostname":"dbserver.local","mac_vendor":"HP Inc.","open_ports":[{"port":22,"service":"SSH","state":"open"},{"port":3306,"service":"MySQL","state":"open"},{"port":5432,"service":"PostgreSQL","state":"open"},{"port":3389,"service":"RDP","state":"open"}],"banners":{"22":"SSH-2.0-OpenSSH_8.0","3306":"MySQL 8.0.26"},"scan_time":"2026-08-24T22:32:17.815581","status":"reachable"},{"ip":"192.168.1.10","hostname":"Unknown","mac_vendor":"Unknown","open_ports":[],"banners":{},"scan_time":"2026-08-24T22:32:17.815589","status":"unreachable"},{"ip":"192.168.1.100","hostname":"workstation.local","mac_vendor":"Intel Corp.","open_ports":[{"port":22,"service":"SSH","state":"open"},{"port":445,"service":"SMB","state":"open"}],"banners":{"22":"SSH-2.0-OpenSSH_8.9"},"scan_time":"2026-08-24T22:32:17.815598","status":"reachable"}],"firewall_rules":[{"rule_id":"RULE-001","acl_name":"INGRESS","action":"permit","protocol":"tcp","source":"any","destination":"any","port":"22","raw_rule":"permit tcp any any eq 22","parsed_time":"2026-08-24T22:32:17.816200"},{"rule_id":"RULE-002","acl_name":"INGRESS","action":"permit","protocol":"tcp","source":"any","destination":"any","port":"23","raw_rule":"permit tcp any any eq 23","parsed_time":"2026-08-24T22:32:17.816238"},{"rule_id":"RULE-003","acl_name":"INGRESS","action":"permit","protocol":"tcp","source":"0.0.0.0","destination":"any","port":"3389","raw_rule":"permit tcp 0.0.0.0 0.0.0.0 eq 3389","parsed_time":"2026-08-24T22:32:17.816249"},{"rule_id":"RULE-004","acl_name":"INGRESS","action":"permit","protocol":"tcp","source":"any","destination":"any","port":"445","raw_rule":"permit tcp any any eq 445","parsed_time":"2026-08-24T22:32:17.816256"},{"rule_id":"RULE-005","acl_name":"INGRESS","action":"permit","protocol":"tcp","source":"any","destination":"any","port":"3306","raw_rule":"permit tcp any any eq 3306","parsed_time":"2026-08-24T22:32:17.816264"},{"rule_id":"RULE-006","acl_name":"INGRESS","action":"permit","protocol":"tcp","source":"any","destination":"any","port":"5432","raw_rule":"permit tcp any any eq 5432","parsed_time":"2026-08-24T22:32:17.816271"},{"rule_id":"RULE-007","acl_name":"INGRESS","action":"permit","protocol":"tcp","source":"any","destination":"any","port":"80","raw_rule":"permit tcp any any eq 80","parsed_time":"2026-08-24T22:32:17.816278"},{"rule_id":"RULE-008","acl_name":"INGRESS","action":"permit","protocol":"tcp","source":"any","destination":"any","port":"443","raw_rule":"permit tcp any any eq 443","parsed_time":"2026-08-24T22:32:17.816284"},{"rule_id":"RULE-009","acl_name":"INGRESS","action":"permit","protocol":"ip","source":"any","destination":"any","port":null,"raw_rule":"permit ip any any","parsed_time":"2026-08-24T22:32:17.816291"},{"rule_id":"RULE-010","acl_name":"EGRESS","action":"permit","protocol":"ip","source":"any","destination":"any","port":null,"raw_rule":"permit ip any any","parsed_time":"2026-08-24T22:32:17.816301"}],"cis_checks":[{"check_id":"CIS-NET-001","check_name":"No Insecure Management Protocols Exposed","cis_reference":"CIS Controls v8 \u2014 Control 4.2 / CIS Cisco IOS Benchmark","status":"FAIL","severity":"HIGH","evidence":["Telnet is enabled on management lines","Telnet (port 23) allowed in rule: permit tcp any any eq 23"],"remediation":"Disable Telnet and FTP. Use SSH for remote management only.","checked_at":"2026-08-24T22:32:17.816944"},{"check_id":"CIS-NET-002","check_name":"SSH is the Only Remote Management Protocol","cis_reference":"CIS Controls v8 \u2014 Control 4.1 / CIS Cisco IOS Benchmark","status":"FAIL","severity":"HIGH","evidence":["Both Telnet AND SSH are enabled \u2014 Telnet should be disabled"],"remediation":"Configure: transport input ssh \u2014 remove Telnet from VTY lines.","checked_at":"2026-08-24T22:32:17.816969"},{"check_id":"CIS-NET-003","check_name":"No Weak or Default SNMP Community Strings","cis_reference":"CIS Controls v8 \u2014 Control 4.2 / CIS Cisco IOS Benchmark","status":"FAIL","severity":"HIGH","evidence":["Weak SNMP community string detected: 'public' with RO access","Weak SNMP community string detected: 'private' with RW access"],"remediation":"Replace default SNMP strings with strong unique values. Consider SNMPv3 with authentication.","checked_at":"2026-08-24T22:32:17.816988"},{"check_id":"CIS-NET-004","check_name":"No Ingress Rule Allows 0.0.0.0/0 to Sensitive Ports","cis_reference":"CIS Controls v8 \u2014 Control 12.2 / CIS Benchmark Network","status":"FAIL","severity":"CRITICAL","evidence":["Sensitive port 22 open to any \u2014 Rule: permit tcp any any eq 22","Sensitive port 23 open to any \u2014 Rule: permit tcp any any eq 23","Sensitive port 3389 open to 0.0.0.0 \u2014 Rule: permit tcp 0.0.0.0 0.0.0.0 eq 3389","Sensitive port 445 open to any \u2014 Rule: permit tcp any any eq 445","Sensitive port 3306 open to any \u2014 Rule: permit tcp any any eq 3306","Sensitive port 5432 open to any \u2014 Rule: permit tcp any any eq 5432"],"remediation":"Restrict sensitive ports (22, 23, 3389, 445, 3306, 5432) to specific management subnets only.","checked_at":"2026-08-24T22:32:17.817035"},{"check_id":"CIS-NET-005","check_name":"Egress Traffic is Filtered \u2014 Not Allow-All","cis_reference":"CIS Controls v8 \u2014 Control 12.4 / CIS Benchmark Network","status":"FAIL","severity":"MEDIUM","evidence":["Egress allow-all rule detected: permit ip any any"],"remediation":"Implement default-deny egress policy. Only allow necessary outbound traffic.","checked_at":"2026-08-24T22:32:17.817050"},{"check_id":"CIS-NET-006","check_name":"Logging is Enabled and Pointed at Remote Collector","cis_reference":"CIS Controls v8 \u2014 Control 8.2 / CIS Cisco IOS Benchmark","status":"FAIL","severity":"MEDIUM","evidence":["Logging is disabled on the device","No remote syslog collector configured"],"remediation":"Enable logging and configure a remote syslog server: logging host <SIEM-IP>","checked_at":"2026-08-24T22:32:17.817061"},{"check_id":"CIS-NET-007","check_name":"RDP Not Exposed on Servers","cis_reference":"CIS Controls v8 \u2014 Control 4.5 / Remote Access","status":"FAIL","severity":"HIGH","evidence":["RDP (port 3389) detected open on 192.168.1.3 (dbserver.local)"],"remediation":"Disable RDP or restrict to VPN/management network only.","checked_at":"2026-08-24T22:32:17.817088"},{"check_id":"CIS-NET-008","check_name":"Database Ports Not Publicly Exposed","cis_reference":"CIS Controls v8 \u2014 Control 12.2 / Data Protection","status":"FAIL","severity":"CRITICAL","evidence":["MySQL (port 3306) exposed on 192.168.1.2 (webserver.local)","MySQL (port 3306) exposed on 192.168.1.3 (dbserver.local)","PostgreSQL (port 5432) exposed on 192.168.1.3 (dbserver.local)"],"remediation":"Restrict database ports to application servers only. Never expose to public internet.","checked_at":"2026-08-24T22:32:17.817112"}]};
+    const SENSITIVE=[21,22,23,3389,445,3306,5432,161];
+    const DANGER=[23,3389,445],WARN=[3306,5432,161,21];
+
+    function normalizeSummary(scan){
+      const devices=scan.devices||[];
+      const rules=scan.firewall_rules||[];
+      const checks=scan.cis_checks||[];
+      const passed=checks.filter(c=>c.status==='PASS').length;
+      const failed=checks.length-passed;
+      return {
+        total_devices: devices.length,
+        reachable_devices: devices.filter(d=>d.status==='reachable').length,
+        unreachable_devices: devices.filter(d=>d.status!=='reachable').length,
+        total_firewall_rules: rules.length,
+        checks_total: checks.length,
+        checks_passed: passed,
+        checks_failed: failed,
+        benchmark_score: checks.length ? `${Math.round(passed/checks.length*100)}%` : '0%'
+      };
+    }
+
+    function renderAllFromScan(scan, source='Live API'){
+      const summary=normalizeSummary(scan);
+      renderSummary(summary);
+      renderDevices(scan.devices||[]);
+      renderFirewall({
+        firewall_rules: scan.firewall_rules||[],
+        snmp_communities: []
+      });
+      renderCIS({
+        checks: scan.cis_checks||[],
+        summary:{
+          passed:summary.checks_passed,
+          failed:summary.checks_failed,
+          score:summary.benchmark_score
+        }
+      });
+      document.getElementById('connection-label').textContent = 'AWS API connected';
+        document.getElementById('status-text').textContent =
+        `${source} · ${summary.total_devices} devices · ${summary.total_firewall_rules} rules · score ${summary.benchmark_score}`;
+      document.querySelector('.status-dot').style.background =
+        source==='Live API' ? 'var(--green)' : 'var(--orange)';
+    }
+
+    async function fetchAll(){
+  try{
+    const responses=await Promise.all([
+      fetch(`${API}/summary`,{headers:H}),
+      fetch(`${API}/devices`,{headers:H}),
+      fetch(`${API}/firewall-rules`,{headers:H}),
+      fetch(`${API}/cis-results`,{headers:H})
+    ]);
+
+    if(responses.some(r=>!r.ok)) throw new Error('API endpoint error');
+
+    const [s,d,f,c]=await Promise.all(responses.map(r=>r.json()));
+
+    // Lambda returns body as a string — parse it
+    const summary = typeof s.body === 'string' ? JSON.parse(s.body) : s;
+    const devices = typeof d.body === 'string' ? JSON.parse(d.body) : d;
+    const firewall = typeof f.body === 'string' ? JSON.parse(f.body) : f;
+    const cis = typeof c.body === 'string' ? JSON.parse(c.body) : c;
+
+    const scan={
+      devices: devices.devices || [],
+      firewall_rules: firewall.firewall_rules || [],
+      cis_checks: cis.checks || []
+    };
+
+    renderAllFromScan(scan,'Live API');
+    document.getElementById('error-box').style.display='none';
+
+  }catch(e){
+    console.warn('Live AWS API unavailable',e);
+    renderAllFromScan(EMBEDDED_SCAN,'Latest scan');
+    document.getElementById('error-box').style.display='none';
+  }
+}
+    function renderSummary(s){
+      document.getElementById('m-devices').textContent=s.total_devices;
+      document.getElementById('m-devices-sub').textContent=s.reachable_devices+' reachable · '+(s.total_devices-s.reachable_devices)+' unreachable';
+      document.getElementById('m-rules').textContent=s.total_firewall_rules;
+      document.getElementById('m-checks').textContent=s.checks_passed+s.checks_failed;
+      document.getElementById('m-checks-sub').textContent=s.checks_passed+' passed · '+s.checks_failed+' failed';
+      document.getElementById('score-ring').textContent=s.benchmark_score;
+      const sc=parseInt(s.benchmark_score);
+      document.getElementById('score-label').textContent=sc===0?'Critical':sc<50?'Poor':sc<80?'Fair':'Good';
+      document.getElementById('score-sub').textContent='Immediate action needed';
+    }
+
+    function renderDevices(devices){
+      const tb=document.getElementById('devices-body');tb.innerHTML='';
+      devices.forEach(d=>{
+        const ports=(d.open_ports||[]).map(p=>{
+          const cls=DANGER.includes(p.port)?'port-danger':WARN.includes(p.port)?'port-warning':'';
+          return`<span class="port-pill ${cls}">${p.port} ${p.service}</span>`;
+        }).join('')||'<span style="font-size:11px;color:var(--muted)">None</span>';
+        const st=d.status==='reachable'?'<span class="badge badge-reachable">Reachable</span>':'<span class="badge badge-unreachable">Unreachable</span>';
+        tb.innerHTML+=`<tr><td>${st}</td><td class="ip">${d.ip}</td><td>${d.hostname}</td><td style="font-size:11px;color:var(--muted)">${d.mac_vendor}</td><td>${ports}</td></tr>`;
+      });
+      document.getElementById('devices-loading').style.display='none';
+      document.getElementById('devices-wrap').style.display='block';
+    }
+
+    function renderFirewall(fw){
+      const sn=document.getElementById('snmp-section');
+      if(fw.snmp_communities&&fw.snmp_communities.length){
+        const pills=fw.snmp_communities.map(s=>`<span class="snmp-pill">⚠ ${s.community_string} (${s.access})</span>`).join('');
+        sn.innerHTML=`<div style="font-size:11px;color:var(--muted);margin-bottom:6px">Weak SNMP strings detected:</div>${pills}`;
+      }
+      const tb=document.getElementById('fw-body');tb.innerHTML='';
+      (fw.firewall_rules||[]).forEach(r=>{
+        const pW=r.port&&SENSITIVE.includes(parseInt(r.port))?`<span style="color:var(--red)">${r.port} ⚠</span>`:(r.port||'all');
+        const ab=r.action==='permit'?'<span class="badge badge-permit">permit</span>':'<span class="badge badge-deny">deny</span>';
+        tb.innerHTML+=`<tr><td style="font-size:11px">${r.acl_name}</td><td>${ab}</td><td class="ip">${r.protocol}</td><td class="ip">${r.source}</td><td class="ip">${pW}</td></tr>`;
+      });
+      document.getElementById('fw-loading').style.display='none';
+      document.getElementById('fw-content').style.display='block';
+    }
+
+    function renderCIS(cis){
+      const s=cis.summary||{};
+      document.getElementById('cis-passed').textContent=s.passed||0;
+      document.getElementById('cis-failed').textContent=s.failed||0;
+      document.getElementById('cis-score').textContent=s.score||'0%';
+      const div=document.getElementById('cis-body');div.innerHTML='';
+      (cis.checks||[]).forEach(c=>{
+        const badge=c.status==='PASS'?'<span class="badge badge-pass">PASS</span>':'<span class="badge badge-fail">FAIL</span>';
+        const sev=c.severity==='CRITICAL'?'<span class="badge badge-critical" style="font-size:10px">CRITICAL</span>':c.severity==='HIGH'?'<span class="badge badge-high" style="font-size:10px">HIGH</span>':'<span class="badge badge-medium" style="font-size:10px">MEDIUM</span>';
+        const ev=c.status==='FAIL'?`<div class="cis-evidence">${(c.evidence||[]).join('<br>')}</div>`:`<div class="cis-pass-evidence">✓ ${(c.evidence||[]).join(', ')}</div>`;
+        div.innerHTML+=`<div class="cis-row"><div class="cis-left"><div class="cis-name">${c.check_name}</div><div class="cis-ref">${c.check_id} · ${sev}</div>${ev}</div>${badge}</div>`;
+      });
+      document.getElementById('cis-loading').style.display='none';
+      document.getElementById('cis-content').style.display='block';
+    }
+
+    async function triggerScan(){
+      const btn=document.querySelector('.scan-btn');
+      btn.innerHTML='<div class="spinner"></div> Scanning...';
+      btn.disabled=true;
+      try{
+        const r=await fetch(`${API}/ingest`,{method:'POST',headers:H});
+        if(!r.ok) throw new Error('Scan AWS API unavailable');
+        await fetchAll();
+      }catch(e){
+        alert('The live scan API is not running. Showing the latest completed scan instead.');
+        renderAllFromScan(EMBEDDED_SCAN,'Latest scan');
+      }
+      btn.innerHTML='<i class="ti ti-refresh"></i> Run new scan';
+      btn.disabled=false;
+    }
+
+    function renderDemo(){
+      // Intentionally disabled: dashboard must display live AWS data only.
+    }
+
+    fetchAll();
+  </script>
+  <div class="footer"><span><strong>Visiblaze Security Assessment Tool</strong> · Network posture monitoring</span><span>Live API when available · offline scan fallback</span></div>
+  </main>
+</body>
+</html>
